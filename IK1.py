@@ -38,13 +38,13 @@ V = np.linspace(-120, 60, 200)
 # Расчет тока для исходной и измененных проводимостей
 I_original = I_K1(V, g_K1)
 I_plus_20 = I_K1(V, g_K1 * 1.20)  # +20% (мелатонин)
-I_minus_20 = I_K1(V, g_K1 * 0.80)  # -20% (лузиндол)
+I_minus_50 = I_K1(V, g_K1 * 0.50)  # -50% (лузиндол) - ИЗМЕНЕНО С -20% НА -50%
 
 # Построение графика в черно-белом стиле с высоким разрешением
 plt.figure(figsize=(8, 6), dpi=300)
 plt.plot(V, I_original, 'k-', linewidth=3.0, label='Исходный $I_{K1}$')
 plt.plot(V, I_plus_20, 'k--', linewidth=3.0, label='+20% проводимости (мелатонин)')
-plt.plot(V, I_minus_20, 'k:', linewidth=3.0, label='–20% проводимости (лузиндол)')
+plt.plot(V, I_minus_50, 'k:', linewidth=3.0, label='–50% проводимости (лузиндол)')
 
 plt.xlabel('Мембранный потенциал (мВ)', fontsize=14)
 plt.ylabel('$I_{K1}$ (нА)', fontsize=14)
@@ -63,8 +63,8 @@ plt.show()
 
 # Выведем численные значения в ключевых точках
 print("Ток I_K1 в ключевых точках (нА):")
-print("V (mV)\tИсходный\t+20%\t-20%")
+print("V (mV)\tИсходный\t+20%\t-50%")
 print("-" * 40)
 for v in [-100, -80, -60, -40, -20, 0, 20, 40]:
     idx = np.argmin(np.abs(V - v))
-    print(f"{v}\t{I_original[idx]:.3f}\t\t{I_plus_20[idx]:.3f}\t{I_minus_20[idx]:.3f}")
+    print(f"{v}\t{I_original[idx]:.3f}\t\t{I_plus_20[idx]:.3f}\t{I_minus_50[idx]:.3f}")
