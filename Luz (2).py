@@ -2,17 +2,17 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy.optimize import minimize
 
-# Параметры модели из статьи Pandit et al. (2001)
-E_K = -85.0  # мВ, калиевый равновесный потенциал
-g_K1 = 0.024  # мкСм, максимальная проводимость I_K1
-K_o = 5.4     # мМ, внешняя концентрация K+
+# Model parameters from Pandit et al. (2001) article
+E_K = -85.0  # mV, potassium reversal potential
+g_K1 = 0.024  # µS, maximum conductance of I_K1
+K_o = 5.4     # mM, extracellular K+ concentration
 
-# Физические константы
-R = 8314.0    # мДж/моль·K
-F = 96487.0   # Кл/моль
+# Physical constants
+R = 8314.0    # mJ/mol·K
+F = 96487.0   # C/mol
 T = 295.0     # K (22°C)
 
-# Точное уравнение I_K1 из Appendix статьи
+# Exact I_K1 equation from the article's Appendix
 def I_K1(V, g_K1):
     term1 = 48.0 / (np.exp((V + 37.0)/25.0) + np.exp(-(V + 37.0)/25.0)) + 10.0
     term2 = 0.0001 / (1.0 + np.exp((V - E_K - 76.77)/17.0))
@@ -26,7 +26,7 @@ def I_K1(V, g_K1):
     I = term1 * term2 + term3 * term4
     return I
 
-# Экспериментальные данные Control
+# Experimental Control data
 v_control = np.array([60, 50, 40, 30, 20, 10, 0, -10, -20, -30, -40, -50, -60, -70, -80, -90, -100, -110, -120])
 I_control_mean = np.array([
     0.4433333333333333, 0.3815, 0.24166666666666667, 0.35833333333333334,
@@ -45,7 +45,7 @@ I_control_std = np.array([
     2.7242515791803625
 ])
 
-# Luzindol данные
+# Luzindol data
 v_luz = v_control.copy()
 I_luz_mean = np.array([
     0.12166666666666666, 0.11833333333333333, 0.10666666666666667,
@@ -64,12 +64,12 @@ I_luz_std = np.array([
     0.57569957443097, 1.245771514631261, 1.8270303774157688, 2.2438092610558495
 ])
 
-# Диапазон напряжений для модели
+# Voltage range for the model
 V_model = np.linspace(-120, 60, 200)
 
-# Функция для калибровки модели
+# Function for model calibration
 def calibrate_model(v_exp, I_exp, I_err=None):
-    """Калибрует модель под экспериментальные данные"""
+    """Calibrates the model to experimental data"""
     
     def error_function(params):
         g, scale = params
@@ -87,44 +87,44 @@ def calibrate_model(v_exp, I_exp, I_err=None):
     result = minimize(error_function, x0=initial_guess, bounds=bounds, method='L-BFGS-B')
     return result.x
 
-# Калибровка моделей
+# Model calibration
 g_control, scale_control = calibrate_model(v_control, I_control_mean, I_control_std)
 g_luz, scale_luz = calibrate_model(v_luz, I_luz_mean, I_luz_std)
 
-# Рассчитаем моделированные кривые
+# Calculate modeled curves
 I_model_control = I_K1(V_model, g_control) * scale_control
 I_model_luz = I_K1(V_model, g_luz) * scale_luz
 
-# ВАРИАНТ 1: Отдельные графики
+# OPTION 1: Separate plots
 fig1, axes1 = plt.subplots(1, 2, figsize=(14, 6), dpi=300)
 
-# График 1: Control
+# Plot 1: Control
 ax1 = axes1[0]
 ax1.errorbar(v_control, I_control_mean, yerr=I_control_std,
              fmt='o', color='black', markersize=5, capsize=3,
              linewidth=1.2, alpha=0.8)
 ax1.plot(V_model, I_model_control, 'k-', linewidth=2)
-ax1.set_xlabel('Мембранный потенциал (мВ)', fontsize=12)
-ax1.set_ylabel('Ток I_K1 (нА)', fontsize=12)
+ax1.set_xlabel('Membrane Potential (mV)', fontsize=12)
+ax1.set_ylabel('I_K1 Current (nA)', fontsize=12)
 ax1.grid(True, linestyle=':', alpha=0.5)
 ax1.axhline(0, color='black', linewidth=0.8)
 ax1.axvline(0, color='black', linewidth=0.8)
 ax1.set_xlim(-125, 65)
 
-# График 2: Luzindol
+# Plot 2: Luzindol
 ax2 = axes1[1]
 ax2.errorbar(v_luz, I_luz_mean, yerr=I_luz_std,
              fmt='s', color='black', markersize=5, capsize=3,
              linewidth=1.2, alpha=0.8)
 ax2.plot(V_model, I_model_luz, 'k-', linewidth=2)
-ax2.set_xlabel('Мембранный потенциал (мВ)', fontsize=12)
-ax2.set_ylabel('Ток I_K1 (нА)', fontsize=12)
+ax2.set_xlabel('Membrane Potential (mV)', fontsize=12)
+ax2.set_ylabel('I_K1 Current (nA)', fontsize=12)
 ax2.grid(True, linestyle=':', alpha=0.5)
 ax2.axhline(0, color='black', linewidth=0.8)
 ax2.axvline(0, color='black', linewidth=0.8)
 ax2.set_xlim(-125, 65)
 
-# Настроим одинаковые пределы по y
+# Set common y-axis limits
 y_min = min(np.min(I_control_mean - I_control_std), np.min(I_luz_mean - I_luz_std), -15)
 y_max = max(np.max(I_control_mean + I_control_std), np.max(I_luz_mean + I_luz_std), 3)
 for ax in axes1:
@@ -134,23 +134,23 @@ plt.tight_layout()
 plt.savefig('IK1_separate_plots.png', dpi=300, bbox_inches='tight', facecolor='white')
 plt.show()
 
-# ВАРИАНТ 2: Совмещенный график
+# OPTION 2: Combined plot
 fig2, ax = plt.subplots(figsize=(10, 7), dpi=300)
 
-# Control - эксперимент и модель
+# Control - experiment and model
 ax.errorbar(v_control, I_control_mean, yerr=I_control_std,
             fmt='o', color='black', markersize=6, capsize=4,
-            linewidth=1.5, alpha=0.8, label='Control (эксп.)')
-ax.plot(V_model, I_model_control, 'k-', linewidth=2.5, label='Control (модель)')
+            linewidth=1.5, alpha=0.8, label='Control (exp.)')
+ax.plot(V_model, I_model_control, 'k-', linewidth=2.5, label='Control (model)')
 
-# Luzindol - эксперимент и модель
+# Luzindol - experiment and model
 ax.errorbar(v_luz, I_luz_mean, yerr=I_luz_std,
             fmt='s', color='gray', markersize=6, capsize=4,
-            linewidth=1.5, alpha=0.8, label='Luzindol 1 µM (эксп.)')
-ax.plot(V_model, I_model_luz, 'k--', linewidth=2.5, label='Luzindol (модель)')
+            linewidth=1.5, alpha=0.8, label='Luzindol 1 µM (exp.)')
+ax.plot(V_model, I_model_luz, 'k--', linewidth=2.5, label='Luzindol (model)')
 
-ax.set_xlabel('Мембранный потенциал (мВ)', fontsize=12)
-ax.set_ylabel('Ток I_K1 (нА)', fontsize=12)
+ax.set_xlabel('Membrane Potential (mV)', fontsize=12)
+ax.set_ylabel('I_K1 Current (nA)', fontsize=12)
 ax.grid(True, linestyle=':', alpha=0.5)
 ax.axhline(0, color='black', linewidth=0.8)
 ax.axvline(0, color='black', linewidth=0.8)
@@ -162,7 +162,7 @@ plt.tight_layout()
 plt.savefig('IK1_combined_plot.png', dpi=300, bbox_inches='tight', facecolor='white')
 plt.show()
 
-# ВАРИАНТ 3: Совмещенный без легенды (только данные)
+# OPTION 3: Combined plot without legend
 fig3, ax = plt.subplots(figsize=(10, 7), dpi=300)
 
 # Control
@@ -177,8 +177,8 @@ ax.errorbar(v_luz, I_luz_mean, yerr=I_luz_std,
             linewidth=1.2, alpha=0.8)
 ax.plot(V_model, I_model_luz, 'k--', linewidth=2)
 
-ax.set_xlabel('Мембранный потенциал (мВ)', fontsize=12)
-ax.set_ylabel('Ток I_K1 (нА)', fontsize=12)
+ax.set_xlabel('Membrane Potential (mV)', fontsize=12)
+ax.set_ylabel('I_K1 Current (nA)', fontsize=12)
 ax.grid(True, linestyle=':', alpha=0.5)
 ax.axhline(0, color='black', linewidth=0.8)
 ax.axvline(0, color='black', linewidth=0.8)
@@ -189,19 +189,19 @@ plt.tight_layout()
 plt.savefig('IK1_combined_no_legend.png', dpi=300, bbox_inches='tight', facecolor='white')
 plt.show()
 
-# Вывод результатов калибровки
-print("РЕЗУЛЬТАТЫ КАЛИБРОВКИ МОДЕЛЕЙ:")
+# Print calibration results
+print("MODEL CALIBRATION RESULTS:")
 print("=" * 60)
-print(f"\nControl (эксперимент):")
+print(f"\nControl (experiment):")
 print(f"  g_K1 = {g_control:.6f}")
-print(f"  Масштабный коэффициент = {scale_control:.3f}")
-print(f"  Эффективная проводимость = {g_control*scale_control:.6f}")
+print(f"  Scaling factor = {scale_control:.3f}")
+print(f"  Effective conductance = {g_control*scale_control:.6f}")
 
-print(f"\nLuzindol 1 µM (эксперимент):")
+print(f"\nLuzindol 1 µM (experiment):")
 print(f"  g_K1 = {g_luz:.6f}")
-print(f"  Масштабный коэффициент = {scale_luz:.3f}")
-print(f"  Эффективная проводимость = {g_luz*scale_luz:.6f}")
+print(f"  Scaling factor = {scale_luz:.3f}")
+print(f"  Effective conductance = {g_luz*scale_luz:.6f}")
 
-print(f"\nИЗМЕНЕНИЕ ПОД ВЛИЯНИЕМ LUZINDOL:")
-print(f"  Отношение проводимостей (Luzindol/Control) = {g_luz*scale_luz/(g_control*scale_control):.3f}")
-print(f"  Процентное изменение = {(g_luz*scale_luz/(g_control*scale_control) - 1)*100:.1f}%")
+print(f"\nCHANGES UNDER LUZINDOL:")
+print(f"  Conductance ratio (Luzindol/Control) = {g_luz*scale_luz/(g_control*scale_control):.3f}")
+print(f"  Percentage change = {(g_luz*scale_luz/(g_control*scale_control) - 1)*100:.1f}%")
